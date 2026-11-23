@@ -56,7 +56,13 @@
 
     load(slides[0]);
     load(slides[1 % slides.length]);
-    play();
+
+    var alvo = location.search.match(/[?&]slide=(\d+)/);
+    if (alvo) {
+      show(Math.max(0, Math.min(slides.length - 1, parseInt(alvo[1], 10) - 1)));
+    } else {
+      play();
+    }
   }
 
   /* --------------------------------------------------------------- Menü */
@@ -188,6 +194,8 @@
 /* ------------------------------------------------ Aviso de cookies (DSGVO) */
 (function () {
   "use strict";
+
+  if (/[?&]noconsent=1/.test(location.search)) return;
 
   var CHAVE = "hbs-consent";
   var forcar = /[?&]cookies=1/.test(location.search);
