@@ -59,6 +59,8 @@
 
     var alvo = location.search.match(/[?&]slide=(\d+)/);
     if (alvo) {
+      // link direto para um slide: troca sem animação
+      banner.classList.add("no-anim");
       show(Math.max(0, Math.min(slides.length - 1, parseInt(alvo[1], 10) - 1)));
     } else {
       play();

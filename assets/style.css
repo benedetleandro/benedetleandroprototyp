@@ -569,3 +569,7 @@ body.has-consent { padding-bottom: 7rem; }
   .consent__actions { display: grid; grid-template-columns: 1fr 1fr; }
   .consent__actions .btn { padding: .6rem .3rem; font-size: .72rem; }
 }
+
+
+/* salto direto de slide (?slide=N): sem transição */
+.banner.no-anim .slide { transition: none; }
