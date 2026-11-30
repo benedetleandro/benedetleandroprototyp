@@ -141,7 +141,18 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.18; font-weight: 600; letter-spacing:
 
 /* ------------------------------------------------------------- Banner */
 
-.banner { position: relative; height: clamp(230px, 30vw, 430px); background: var(--blue-dark); overflow: hidden; }
+/* Banner: largura máxima fixa e proporção fixa. A altura vem da proporção, não
+   da janela — assim o enquadramento é o mesmo em qualquer tela e o arquivo
+   (2000x667) nunca é ampliado. A proporção tem de casar com RAZAO em
+   _build/banners_foco.py. */
+.banner {
+  position: relative;
+  width: 100%; max-width: var(--wrap);
+  margin-inline: auto;
+  aspect-ratio: 3 / 1;
+  background: var(--blue-dark);
+  overflow: hidden;
+}
 .banner__track { position: absolute; inset: 0; }
 .slide { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity .9s var(--ease); pointer-events: none; }
 .slide.is-active { opacity: 1; pointer-events: auto; }
@@ -163,7 +174,7 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.18; font-weight: 600; letter-spacing:
 .banner__dots { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; gap: .45rem; z-index: 4; }
 .dot { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.85); background: transparent; cursor: pointer; opacity: .75; }
 .dot.is-active { background: #fff; opacity: 1; }
-.banner__arrows { position: absolute; right: max(1.25rem, calc((100vw - var(--wrap)) / 2)); bottom: 1rem; display: flex; gap: .5rem; z-index: 4; }
+.banner__arrows { position: absolute; right: 1.25rem; bottom: 1rem; display: flex; gap: .5rem; z-index: 4; }
 .arrow {
   width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.55);
   background: rgba(8, 20, 32, .38); color: #fff; font-size: 1.3rem; line-height: 1; cursor: pointer;
@@ -385,7 +396,7 @@ img.emblem { display: block; width: min(320px, 62%); height: auto; margin: 1.8re
   .mainnav li.has-sub:hover > .sub { display: none; }
   .mainnav li.has-sub.is-open:hover > .sub { display: block; }
 
-  .banner { height: 52vw; max-height: 380px; }
+  .banner { aspect-ratio: 5 / 2; }
   .numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .quickcards { grid-template-columns: 1fr; }
   .contacts__grid { grid-template-columns: 1fr; }
@@ -415,8 +426,8 @@ img.emblem { display: block; width: min(320px, 62%); height: auto; margin: 1.8re
 }
 
 /* páginas sem barra lateral: texto com largura de leitura, centrado na folha */
-.layout:not(:has(.side)) { justify-content: center; }
-.layout:not(:has(.side)) .content { max-width: 78ch; margin-inline: auto; width: 100%; }
+.layout:not(:has(.side)) { justify-content: start; }
+.layout:not(:has(.side)) .content { max-width: 78ch; margin-inline: 0; width: 100%; }
 
 /* cabeçalho + menu fixos no topo */
 .sitehead { position: sticky; top: 0; z-index: 999; background: var(--page-1); }
@@ -573,3 +584,23 @@ body.has-consent { padding-bottom: 7rem; }
 
 /* salto direto de slide (?slide=N): sem transição */
 .banner.no-anim .slide { transition: none; }
+
+/* Aviso da página Bilder (política de fotos) — texto do clube, veio do site antigo */
+.hinweis {
+  margin-top: 2.4rem; padding: 1.1rem 1.3rem 1.2rem;
+  background: var(--card);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 6px 6px 0;
+}
+.hinweis h2 { margin: 0 0 .6rem; font-size: 1.05rem; color: var(--blue); }
+.hinweis p { margin: 0 0 .65rem; font-size: .9rem; line-height: 1.62; }
+.hinweis p:last-child { margin-bottom: 0; }
+
+@media (max-width: 560px) {
+  .banner { aspect-ratio: 2 / 1; }
+  .hinweis { padding: .9rem 1rem; }
+}
+
+/* Visões gerais (capas de galeria, anos de campeonato): usam a folha inteira,
+   não a largura de leitura do texto corrido. */
+.layout:not(:has(.side)) .content--wide { max-width: none; }
