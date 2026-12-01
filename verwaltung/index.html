@@ -10,15 +10,30 @@
 <div id="portao">
   <form id="portaoForm" autocomplete="off">
     <h1>Anmeldung</h1>
-    <label>GitHub-Token
-      <input name="t" type="password" autocomplete="off" placeholder="github_pat_…" required>
-    </label>
+
+    <div id="portaoSimples">
+      <label>Benutzer
+        <input name="u" autocomplete="username" value="probelauf" required>
+      </label>
+      <label>Passwort
+        <input name="p" type="password" autocomplete="current-password" required>
+      </label>
+    </div>
+
+    <div id="portaoToken" hidden>
+      <label>GitHub-Token
+        <input name="t" type="password" autocomplete="off" placeholder="github_pat_…">
+      </label>
+    </div>
+
     <p id="portaoErro" hidden></p>
-    <button type="submit">Anmelden</button>
-    <p class="nota">Das Token braucht „Contents: Read and write“ für dieses
-    Repository (fine-grained, nur dieses Repo, mit Ablaufdatum). Es bleibt in
-    diesem Browser gespeichert — wer es hat, kann das Repository ändern.</p>
-    <button type="button" class="secundario" id="portaoVer">Nur ansehen</button>
+    <button type="submit" id="portaoBotao">Anmelden</button>
+
+    <p class="nota">Demonstration der Verwaltung. Die Seite zeigt den echten
+    Bestand; Änderungen bleiben in diesem Browser und verändern die Website
+    noch nicht.</p>
+
+    <button type="button" class="secundario" id="portaoTrocar">Als Administrator anmelden</button>
   </form>
 </div>
 
@@ -160,25 +175,47 @@
 <script src="demo-dados.js"></script>
 <script src="app.js"></script>
 <script>
-/* Portão de entrada: com token, a admin passa a escrever no repositório;
-   sem token, fica o modo de demonstração (localStorage, não grava no site). */
+/* Portão da demo. A senha é fixa e conhecida — isto não protege nada, é a
+   entrada da demonstração. Quem quiser gravar a sério entra com token do GitHub. */
 (function () {
   var portao = document.getElementById("portao");
   if (!portao) return;
-
   if (window.HBS_GH && window.HBS_GH.ativo()) { portao.remove(); return; }
 
   var form = document.getElementById("portaoForm");
   var erro = document.getElementById("portaoErro");
+  var botao = document.getElementById("portaoBotao");
+  var simples = document.getElementById("portaoSimples");
+  var comToken = document.getElementById("portaoToken");
+  var trocar = document.getElementById("portaoTrocar");
+  var modoToken = false;
 
-  document.getElementById("portaoVer").addEventListener("click", function () {
-    portao.remove();
+  trocar.addEventListener("click", function () {
+    modoToken = !modoToken;
+    simples.hidden = modoToken;
+    comToken.hidden = !modoToken;
+    botao.textContent = modoToken ? "Als Administrator anmelden" : "Anmelden";
+    trocar.textContent = modoToken ? "Zurück zur Anmeldung" : "Als Administrator anmelden";
+    erro.hidden = true;
+    (modoToken ? form.t : form.u).focus();
   });
 
   form.addEventListener("submit", async function (e) {
     e.preventDefault();
     erro.hidden = true;
-    var botao = form.querySelector('button[type="submit"]');
+
+    if (!modoToken) {
+      if (form.u.value.trim() === "probelauf" && form.p.value === "HBSeV.de") {
+        portao.remove();
+        return;
+      }
+      erro.textContent = "Benutzer oder Passwort ist falsch.";
+      erro.hidden = false;
+      form.p.value = "";
+      form.p.focus();
+      return;
+    }
+
     botao.disabled = true;
     botao.textContent = "wird geprüft…";
     try {
@@ -189,7 +226,7 @@
       erro.textContent = falha.message;
       erro.hidden = false;
       botao.disabled = false;
-      botao.textContent = "Anmelden";
+      botao.textContent = "Als Administrator anmelden";
     }
   });
 })();
