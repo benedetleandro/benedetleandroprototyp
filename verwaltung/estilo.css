@@ -321,3 +321,7 @@ code { background: #e7eef5; padding: .1rem .3rem; border-radius: 3px; }
   border-left: 3px solid #b3261e; color: #6d1610; font-size: .82rem; font-weight: 600;
 }
 #portao .nota { margin: 0; font-size: .74rem; color: #5c6b79; line-height: 1.45; }
+#portao .secundario {
+  background: transparent; color: #0f3557; border: 1px solid #cfdeeb;
+}
+#portao .secundario:hover { background: #eef4f9; }

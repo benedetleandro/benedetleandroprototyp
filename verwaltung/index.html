@@ -10,17 +10,15 @@
 <div id="portao">
   <form id="portaoForm" autocomplete="off">
     <h1>Anmeldung</h1>
-    <label>Benutzer
-      <input name="u" autocomplete="username" required>
+    <label>GitHub-Token
+      <input name="t" type="password" autocomplete="off" placeholder="github_pat_…" required>
     </label>
-    <label>Passwort
-      <input name="p" type="password" autocomplete="current-password" required>
-    </label>
-    <p id="portaoErro" hidden>Benutzer oder Passwort ist falsch.</p>
+    <p id="portaoErro" hidden></p>
     <button type="submit">Anmelden</button>
-    <p class="nota">Demonstration: die Prüfung läuft im Browser und schützt
-    nichts — der Zugang wird hier nur nachgeahmt. Im echten Betrieb prüft das
-    der Server.</p>
+    <p class="nota">Das Token braucht „Contents: Read and write“ für dieses
+    Repository (fine-grained, nur dieses Repo, mit Ablaufdatum). Es bleibt in
+    diesem Browser gespeichert — wer es hat, kann das Repository ändern.</p>
+    <button type="button" class="secundario" id="portaoVer">Nur ansehen</button>
   </form>
 </div>
 
@@ -158,26 +156,42 @@
 
 <div id="aviso" class="aviso" hidden></div>
 
+<script src="gh.js"></script>
 <script src="demo-dados.js"></script>
 <script src="app.js"></script>
 <script>
-/* Türsteher der Demo — reiner Schein, wie im Hinweis darunter steht. */
+/* Portão de entrada: com token, a admin passa a escrever no repositório;
+   sem token, fica o modo de demonstração (localStorage, não grava no site). */
 (function () {
+  var portao = document.getElementById("portao");
+  if (!portao) return;
+
+  if (window.HBS_GH && window.HBS_GH.ativo()) { portao.remove(); return; }
+
   var form = document.getElementById("portaoForm");
   var erro = document.getElementById("portaoErro");
-  form.addEventListener("submit", function (e) {
+
+  document.getElementById("portaoVer").addEventListener("click", function () {
+    portao.remove();
+  });
+
+  form.addEventListener("submit", async function (e) {
     e.preventDefault();
-    var u = form.u.value.trim();
-    var p = form.p.value;
-    if (u === "probelauf" && p === "HBSeV.de") {
-      document.getElementById("portao").remove();
-    } else {
+    erro.hidden = true;
+    var botao = form.querySelector('button[type="submit"]');
+    botao.disabled = true;
+    botao.textContent = "wird geprüft…";
+    try {
+      var r = await window.HBS_GH.ghEntrar(form.t.value);
+      botao.textContent = "angemeldet als " + r.utilizador;
+      location.reload();
+    } catch (falha) {
+      erro.textContent = falha.message;
       erro.hidden = false;
-      form.p.value = "";
-      form.p.focus();
+      botao.disabled = false;
+      botao.textContent = "Anmelden";
     }
   });
-  form.u.focus();
 })();
 </script>
 

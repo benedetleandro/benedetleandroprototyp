@@ -180,7 +180,183 @@ function ocupado(ligado, texto) {
   document.body.style.cursor = ligado ? "progress" : "";
 }
 
+
+// ------------------------------------------------------- modo GitHub (sem servidor)
+
+function paraBase64(bytes) {
+  let binario = "";
+  const passo = 0x8000;
+  for (let i = 0; i < bytes.length; i += passo) {
+    binario += String.fromCharCode.apply(null, bytes.subarray(i, i + passo));
+  }
+  return btoa(binario);
+}
+
+let ESTADO_GH = null;
+
+async function estadoGH() {
+  if (!ESTADO_GH) ESTADO_GH = await window.HBS_GH.ghLerEstado();
+  ESTADO_GH.galerias = ESTADO_GH.galerias || [];
+  ESTADO_GH.banners = ESTADO_GH.banners || [];
+  return ESTADO_GH;
+}
+
+function resumoGH(e) {
+  const fotos = e.galerias.reduce((s, g) => s + g.fotos.length, 0);
+  return `${e.banners.length} Banner · ${e.galerias.length} Galerien · ${fotos} Fotos`;
+}
+
+function slugGH(texto) {
+  return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+}
+
+async function guardarGH(mensagem, ficheiros = []) {
+  const e = await estadoGH();
+  const bytes = new TextEncoder().encode(JSON.stringify(e, null, 2) + "\n");
+  const lista = [{ caminho: "verwaltung/estado.json", base64: paraBase64(bytes) }]
+    .concat(ficheiros);
+  await window.HBS_GH.ghCommit(mensagem, lista);
+}
+
+async function apiGitHub(metodo, rota, corpo) {
+  const e = await estadoGH();
+
+  if (rota === "/api/estado") {
+    return { ...e, resumo: resumoGH(e), banner_tamanho: [2000, 667],
+             limite_foto: 500 * 1024 };
+  }
+
+  let m = rota.match(/^\/api\/galeria$/);
+  if (m && metodo === "POST") {
+    const slug = slugGH(corpo.slug || `${corpo.data}-${corpo.titulo}`);
+    if (e.galerias.some((g) => g.slug === slug)) {
+      throw new Error(`Es gibt bereits eine Galerie „${slug}“.`);
+    }
+    e.galerias.push({ slug, titulo: corpo.titulo,
+                      titulo_curto: corpo.titulo.replace(/^Bilder vom\s+/, ""),
+                      data: corpo.data, extra: false, fotos: [] });
+    await guardarGH(`Galerie „${corpo.titulo}“ angelegt`);
+    return { ok: true, galeria: e.galerias[e.galerias.length - 1] };
+  }
+
+  m = rota.match(/^\/api\/galeria\/([^/]+)$/);
+  if (m && metodo === "DELETE") {
+    e.galerias = e.galerias.filter((g) => g.slug !== m[1]);
+    await guardarGH(`Galerie „${m[1]}“ entfernt`);
+    return { ok: true };
+  }
+
+  m = rota.match(/^\/api\/galeria\/([^/]+)\/fotos$/);
+  if (m && metodo === "POST") {
+    const g = e.galerias.find((x) => x.slug === m[1]);
+    if (!g) throw new Error("Galerie nicht gefunden.");
+    const ano = Number((g.data || "").slice(0, 4)) || new Date().getFullYear();
+    const ficheiros = (corpo.getAll ? corpo.getAll("arquivos") : []).filter(
+      (f) => /\.(jpe?g|png|webp)$/i.test(f.name));
+
+    const resultados = [];
+    const entradas = [];
+    for (const ficheiro of ficheiros) {
+      const base = slugGH(ficheiro.name.replace(/\.[^.]+$/, "")) || "foto";
+      const id = `f-${String(g.fotos.length + 1).padStart(4, "0")}-${base}`.slice(0, 60);
+      const grande = `media/f/Bilder/${g.slug}/${base}.jpg`;
+      const mini = `media/t/Bilder/${g.slug}/${base}.jpg`;
+      const preparada = await window.HBS_GH.prepararFoto(ficheiro, ano);
+      entradas.push({ caminho: grande, base64: preparada.grande });
+      entradas.push({ caminho: mini, base64: preparada.miniatura });
+      g.fotos.push({ id, original: grande, arquivo: grande, miniatura: mini,
+                     largura: preparada.largura, altura: preparada.altura,
+                     bytes: preparada.bytes, qualidade: preparada.qualidade,
+                     ano_marca: ano,
+                     adicionado: new Date().toISOString().slice(0, 16) });
+      resultados.push({ arquivo: ficheiro.name, ok: true,
+                        foto: g.fotos[g.fotos.length - 1] });
+    }
+    if (entradas.length) {
+      await guardarGH(`${ficheiros.length} Fotos in „${g.slug}“`, entradas);
+    }
+    return { ok: true, resultados, galeria: g };
+  }
+
+  m = rota.match(/^\/api\/galeria\/([^/]+)\/fotos\/([^/]+)$/);
+  if (m && metodo === "DELETE") {
+    const g = e.galerias.find((x) => x.slug === m[1]);
+    if (g) {
+      g.fotos = g.fotos.filter((f) => f.id !== m[2]);
+      await guardarGH("Foto entfernt");
+    }
+    return { ok: true };
+  }
+
+  if (rota === "/api/banner" && metodo === "POST") {
+    const ficheiro = corpo.get("arquivo");
+    const id = `b-${String(e.banners.length + 1).padStart(4, "0")}`;
+    const nome = `media/banner/${id}-${slugGH(ficheiro.name.replace(/\.[^.]+$/, "")) || "foto"}.jpg`;
+    const original = `media/originais/banner/${id}.jpg`;
+    const base64Original = paraBase64(new Uint8Array(await ficheiro.arrayBuffer()));
+    const crop = { zoom: 1, x: 0.5, y: 0.42 };
+    const imagem = await window.HBS_GH.prepararBanner(ficheiro, crop);
+    e.banners.push({ id, original, arquivo_site: nome,
+                     legenda: ficheiro.name.replace(/\.[^.]+$/, "").replace(/_/g, " "),
+                     crop, ativo: true,
+                     adicionado: new Date().toISOString().slice(0, 16) });
+    await guardarGH("Bannerfoto hinzugefügt", [
+      { caminho: original, base64: base64Original },
+      { caminho: nome, base64: imagem },
+    ]);
+    return { ok: true, banner: e.banners[e.banners.length - 1],
+             dimensoes_originais: [], bytes: 0 };
+  }
+
+  m = rota.match(/^\/api\/banner\/([^/]+)$/);
+  if (m && metodo === "PATCH") {
+    const b = e.banners.find((x) => x.id === m[1]);
+    if (!b) throw new Error("Banner nicht gefunden.");
+    if (corpo.legenda !== undefined) b.legenda = corpo.legenda;
+    if (corpo.ativo !== undefined) b.ativo = corpo.ativo;
+
+    const entradas = [];
+    if (corpo.crop) {
+      b.crop = corpo.crop;
+      const url = `https://raw.githubusercontent.com/${window.HBS_GH.GH.dono}/` +
+                  `${window.HBS_GH.GH.repo}/${window.HBS_GH.GH.ramo}/${b.original}`;
+      const resposta = await fetch(url);
+      if (!resposta.ok) throw new Error("Originalfoto nicht gefunden.");
+      const blob = await resposta.blob();
+      const ficheiro = new File([blob], "original.jpg", { type: blob.type });
+      const imagem = await window.HBS_GH.prepararBanner(ficheiro, b.crop);
+      entradas.push({ caminho: b.arquivo_site, base64: imagem });
+    }
+    await guardarGH("Banner aktualisiert", entradas);
+    return { ok: true, banner: b };
+  }
+
+  if (m && metodo === "DELETE") {
+    e.banners = e.banners.filter((x) => x.id !== m[1]);
+    await guardarGH("Bannerfoto entfernt");
+    return { ok: true };
+  }
+
+  m = rota.match(/^\/api\/banner\/([^/]+)\/mover$/);
+  if (m && metodo === "POST") {
+    const i = e.banners.findIndex((b) => b.id === m[1]);
+    const j = Math.min(e.banners.length - 1, Math.max(0, i + (corpo.delta || 0)));
+    if (i >= 0 && i !== j) e.banners.splice(j, 0, e.banners.splice(i, 1)[0]);
+    await guardarGH("Reihenfolge geändert");
+    return { ok: true };
+  }
+
+  if (rota === "/api/publicar") {
+    return { ok: true, nada: true, modificados: 0,
+             url: `https://${window.HBS_GH.GH.dono}.github.io/${window.HBS_GH.GH.repo}/` };
+  }
+
+  throw new Error("Nicht unterstützt im GitHub-Modus: " + rota);
+}
+
 async function api(metodo, rota, corpo) {
+  if (window.HBS_GH && window.HBS_GH.ativo()) return apiGitHub(metodo, rota, corpo);
   if (DEMO) return apiDemo(metodo, rota, corpo);
   const mutacao = metodo !== "GET";
   if (mutacao) ocupado(true, "speichern und Website erzeugen…");
