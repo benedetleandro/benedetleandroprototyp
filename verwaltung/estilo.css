@@ -288,6 +288,12 @@ code { background: #e7eef5; padding: .1rem .3rem; border-radius: 3px; }
   background: var(--dourado); color: #fff; text-align: center;
   font-size: .78rem; letter-spacing: .02em; padding: .3rem .5rem; font-weight: 600;
 }
+.faixa-btn {
+  margin-left: .6rem; padding: .12rem .5rem; border: 1px solid rgba(255,255,255,.6);
+  border-radius: 4px; background: transparent; color: #fff; font: inherit;
+  font-size: .92em; cursor: pointer;
+}
+.faixa-btn:hover { background: rgba(255,255,255,.18); }
 
 #portao {
   position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;

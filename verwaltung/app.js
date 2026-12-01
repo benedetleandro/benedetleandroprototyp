@@ -4,15 +4,36 @@
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => Array.from(raiz.querySelectorAll(sel));
 
-let DADOS = (window.HBS_DEMO && window.HBS_DADOS) ||
-            { banners: [], galerias: [], resumo: "" };
 let TAM_BANNER = { w: 2000, h: 667 };
 let LIMITE_FOTO = 500 * 1024;
 
 // Modo demonstração: a página estática (_build/demo_admin.py) define HBS_DEMO antes
-// deste script e troca a API por dados embutidos. Nada aqui é gravado.
+// deste script e troca a API por dados embutidos.
 const DEMO = window.HBS_DEMO === true;
 const ORIGINAIS_DEMO = window.HBS_ORIGINAIS || {};
+const CHAVE_DEMO = "hbs-demo-estado";
+
+/* Na demo o estado vive no browser: o site publicado não tem onde gravar.
+   Ficam antes do `let DADOS` porque é ele que as chama. */
+function lerDemo() {
+  try {
+    const bruto = localStorage.getItem(CHAVE_DEMO);
+    return bruto ? JSON.parse(bruto) : null;
+  } catch {
+    return null;
+  }
+}
+
+function gravarDemo() {
+  try {
+    localStorage.setItem(CHAVE_DEMO, JSON.stringify(DADOS));
+  } catch {
+    /* sem espaço ou modo privado: segue sem gravar */
+  }
+}
+
+let DADOS = (window.HBS_DEMO && (lerDemo() || window.HBS_DADOS)) ||
+            { banners: [], galerias: [], resumo: "" };
 
 function achatado(rel) {
   return "img/" + rel.replace(/[^A-Za-z0-9]+/g, "_") + ".jpg";
@@ -61,8 +82,14 @@ function atualizarResumo() {
   $("#resumo").textContent = DADOS.resumo;
 }
 
-/* Na demonstração as "chamadas" mexem só na memória da página. */
+/* Na demonstração as "chamadas" mexem no estado da página, que fica no browser. */
 function apiDemo(metodo, rota, corpo) {
+  const resultado = apiDemoInterno(metodo, rota, corpo);
+  if (metodo !== "GET" && DADOS) gravarDemo();
+  return resultado;
+}
+
+function apiDemoInterno(metodo, rota, corpo) {
   const avisoDemo = () => aviso(
     "Statische Demo: hier wird nichts gespeichert. Im echten Admin würde die " +
     "Änderung gespeichert und die Website danach veröffentlicht.", false, 5000);
