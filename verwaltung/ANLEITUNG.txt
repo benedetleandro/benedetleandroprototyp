@@ -1,0 +1,16 @@
+Statische Demo der HBS-Verwaltung
+=================================
+
+Doppelklick auf index.html (oder abrir.cmd). Funktioniert offline, ohne Python.
+
+Was geht: zwischen den Bereichen wechseln, die 20 Bannerfotos ansehen, das
+Ausrichten öffnen (Zoom und Ziehen), Ordner anlegen und löschen, Fotos der
+Galerien ansehen und die Hinweise lesen, was der echte Admin tun würde.
+
+Was NICHT geht: speichern, Dateien hochladen, veröffentlichen — es ist ein
+Abbild der Verwaltung mit den echten Daten des Vereins (20 Banner,
+26 Galerien, 671 Fotos).
+
+Die Bilder sind für die Dateigröße verkleinert: die Übersicht nutzt
+Miniaturen (320 px), nur die neueste Galerie hat große Fotos für die
+Vollbildansicht. Im echten Admin sind es die Bilder der Website (1400 px).

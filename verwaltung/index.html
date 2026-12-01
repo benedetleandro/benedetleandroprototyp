@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HBS · Verwaltung</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="portao">
+  <form id="portaoForm" autocomplete="off">
+    <h1>Anmeldung</h1>
+    <label>Benutzer
+      <input name="u" autocomplete="username" required>
+    </label>
+    <label>Passwort
+      <input name="p" type="password" autocomplete="current-password" required>
+    </label>
+    <p id="portaoErro" hidden>Benutzer oder Passwort ist falsch.</p>
+    <button type="submit">Anmelden</button>
+    <p class="nota">Demonstration: die Prüfung läuft im Browser und schützt
+    nichts — der Zugang wird hier nur nachgeahmt. Im echten Betrieb prüft das
+    der Server.</p>
+  </form>
+</div>
+
+<div class="faixa-demo">Statische Demo · es wird nichts gespeichert</div>
+
+<header class="topo">
+  <div class="topo-marca">
+    <img src="img/emblema.png" alt="" width="34" height="44">
+    <div>
+      <strong>HBS · Verwaltung</strong>
+      <small id="resumo">laden…</small>
+    </div>
+  </div>
+  <div class="topo-acoes">
+    <span id="ocupado" class="ocupado" hidden>Website wird erzeugt…</span>
+    <a class="btn btn-fantasma" href="/site/index.html" target="_blank" rel="noopener">Website ansehen</a>
+    <button id="btnPublicar" class="btn btn-primario">Website veröffentlichen</button>
+    <form method="post" action="/api/sair"><button class="btn btn-fantasma">Abmelden</button></form>
+  </div>
+</header>
+
+<nav class="abas">
+  <button class="aba ativa" data-aba="banners">Banner</button>
+  <button class="aba" data-aba="galerias">Fotogalerien</button>
+</nav>
+
+<main class="conteudo">
+
+  <!-- ------------------------------------------------------------- banners -->
+  <section id="aba-banners" class="painel">
+    <div class="painel-topo">
+      <div>
+        <h2>Banner im Kopfbereich</h2>
+        <p class="dica">
+          Das Originalfoto wird nie verändert — gespeichert wird nur die
+          Ausrichtung. Der Rahmen ist 3:1 (2000 × 667), geschnitten wird beim
+          Speichern. Die lokale Website wird bei jeder Änderung neu erzeugt.
+        </p>
+      </div>
+      <div class="painel-botoes">
+        <label class="btn btn-primario">
+          Foto hinzufügen
+          <input type="file" id="entradaBanner" accept="image/*" hidden>
+        </label>
+      </div>
+    </div>
+
+    <div id="listaBanners" class="lista-banners"></div>
+
+    <p class="vazio" id="vazioBanners" hidden>
+      Noch kein Foto im Banner. Fügen Sie eines hinzu.
+    </p>
+  </section>
+
+  <!-- ------------------------------------------------------------ galerias -->
+  <section id="aba-galerias" class="painel" hidden>
+    <div class="painel-topo">
+      <div>
+        <h2>Fotogalerien</h2>
+        <p class="dica">
+          Jeder Ordner erscheint auf der Seite <em>Bilder</em> und bekommt eine
+          eigene Seite. Beim Hochladen wird das Foto auf 500 KB begrenzt und
+          erhält das Wasserzeichen „© HBS &lt;Jahr&gt;“.
+        </p>
+      </div>
+    </div>
+
+    <form id="formGaleria" class="criar-galeria">
+      <label>Titel
+        <input name="titulo" placeholder="Bilder vom Sommerkönigsschießen am 18.07.2026" required>
+      </label>
+      <label>Datum
+        <input name="data" type="date" required>
+      </label>
+      <label>Adresse (optional)
+        <input name="slug" placeholder="2026-sommer">
+      </label>
+      <button class="btn btn-primario">Ordner anlegen</button>
+    </form>
+
+    <div id="listaGalerias" class="lista-galerias"></div>
+  </section>
+</main>
+
+<!-- ------------------------------------------------------------ modal crop -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-caixa">
+    <header class="modal-topo">
+      <h3>Im Banner ausrichten</h3>
+      <button class="btn btn-fantasma" id="fecharModal">Schließen</button>
+    </header>
+
+    <div class="moldura" id="moldura">
+      <img id="molduraImagem" alt="">
+    </div>
+
+    <div class="controles">
+      <button class="btn" id="zoomMenos" title="Verkleinern">−</button>
+      <input type="range" id="zoomRange" min="1" max="6" step="0.01" value="1">
+      <button class="btn" id="zoomMais" title="Vergrößern">+</button>
+      <button class="btn btn-fantasma" id="centrar">Zentrieren</button>
+      <span class="zoom-valor" id="zoomValor">100%</span>
+    </div>
+
+    <label class="legenda">Bildunterschrift
+      <input id="legendaInput" maxlength="120">
+    </label>
+
+    <footer class="modal-rodape">
+      <span class="dica" id="estadoCrop">Foto ziehen, um sie auszurichten</span>
+      <div>
+        <button class="btn btn-fantasma" id="cancelarCrop">Abbrechen</button>
+        <button class="btn btn-primario" id="guardarCrop">Ausrichtung speichern</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- globale Datei-Eingaben: fora dos <details>, senão o navegador
+     pode ignorar o clique enquanto a pasta estiver fechada -->
+<input type="file" id="entradaFotosGaleria" accept="image/*" multiple hidden>
+<input type="file" id="entradaPastaGaleria" accept="image/*" multiple webkitdirectory hidden>
+
+<!-- ------------------------------------------------------------ visualizador -->
+<div id="visualizador" class="visualizador" hidden>
+  <img id="vizImagem" class="viz-imagem" alt="">
+  <div class="viz-barra">
+    <button class="btn btn-fantasma" id="vizAnterior" title="Vorheriges (←)">‹</button>
+    <span id="vizContador" class="viz-contador"></span>
+    <button class="btn btn-fantasma" id="vizProximo" title="Nächstes (→)">›</button>
+    <span id="vizInfo" class="viz-info"></span>
+    <button class="btn btn-fantasma" id="vizFechar">Schließen (Esc)</button>
+  </div>
+</div>
+
+<div id="aviso" class="aviso" hidden></div>
+
+<script src="demo-dados.js"></script>
+<script src="app.js"></script>
+<script>
+/* Türsteher der Demo — reiner Schein, wie im Hinweis darunter steht. */
+(function () {
+  var form = document.getElementById("portaoForm");
+  var erro = document.getElementById("portaoErro");
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var u = form.u.value.trim();
+    var p = form.p.value;
+    if (u === "probelauf" && p === "HBSeV.de") {
+      document.getElementById("portao").remove();
+    } else {
+      erro.hidden = false;
+      form.p.value = "";
+      form.p.focus();
+    }
+  });
+  form.u.focus();
+})();
+</script>
+
+</body>
+</html>
