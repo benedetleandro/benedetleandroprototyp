@@ -1,0 +1,45 @@
+name: Seiten neu erzeugen
+
+# O admin do site escreve `verwaltung/estado.json` e as imagens em `media/`.
+# Este workflow reconstrói as páginas afetadas — sem servidor, sem token extra.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "verwaltung/estado.json"
+      - "media/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gerar-paginas
+  cancel-in-progress: true
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    # evita ciclos: o próprio commit gerado não volta a disparar o workflow
+    if: ${{ !contains(github.event.head_commit.message, '[gerado]') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Páginas a partir do estado
+        run: python _tools/publicar.py
+
+      - name: Commit se algo mudou
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "nada a fazer"
+            exit 0
+          fi
+          git config user.name "HBS Verwaltung"
+          git config user.email "verwaltung@users.noreply.github.com"
+          git add -A
+          git commit -m "Seiten neu erzeugt [gerado]"
+          git push
